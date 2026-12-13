@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}
+<h1>Settings</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<div class="card"><b>Your standing answers</b> <span class="mute">used on every draft. Leave a box empty to remove it.</span>
+{% for key, label in fields %}<div style="margin-top:12px"><label class="mute" for="a_{{ key }}">{{ label }}</label>
+{% if key == 'bio' %}<textarea id="a_{{ key }}" name="a_{{ key }}" rows="3">{{ answers.get(key, '') }}</textarea>
+{% else %}<input id="a_{{ key }}" name="a_{{ key }}" value="{{ answers.get(key, '') }}">{% endif %}</div>{% endfor %}</div>
+<div class="card"><b>What you're looking for</b>
+<div style="margin-top:12px"><label class="mute" for="locations">Preferred cities (comma separated)</label>
+<input id="locations" name="locations" value="{{ locations }}"></div>
+<div style="margin-top:12px" class="mute">Work types you accept</div>
+{% for t in work_types %}<label style="margin-right:16px"><input type="checkbox" name="wt_{{ t }}" style="width:auto" {{ 'checked' if t in chosen }}> {{ t }}</label>{% endfor %}
+<div style="margin-top:12px"><label><input type="checkbox" name="needs_sponsorship" style="width:auto" {{ 'checked' if sponsorship }}> I need visa sponsorship</label></div></div>
+<button>Save settings</button>
+</form>
+<div class="card" style="margin-top:22px;border-color:#fecaca"><b>Delete my account</b>
+<p class="mute">Permanently removes your profile, answers, drafts, applications and responses. This cannot be undone.</p>
+<form method="post" action="/account/delete"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<label class="mute" for="del_pw">Current password</label><input id="del_pw" name="password" type="password" autocomplete="current-password">
+<div style="margin-top:10px"><label class="mute" for="del_c">Type DELETE to confirm</label><input id="del_c" name="confirm"></div>
+<div style="margin-top:12px"><button style="background:#b91c1c">Delete everything</button></div></form></div>{% endblock %}

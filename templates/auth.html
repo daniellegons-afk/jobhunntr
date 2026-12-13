@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:420px;margin:40px auto">
+<h1>{{ 'Create your account' if mode == 'signup' else 'Log in' }}</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<label class="mute" for="email">Email</label><input id="email" name="email" type="email" required autofocus>
+<div style="margin-top:12px"><label class="mute" for="password">Password{{ ' (at least 10 characters)' if mode == 'signup' }}</label>
+<input id="password" name="password" type="password" required minlength="{{ 10 if mode == 'signup' else 1 }}" autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}"></div>
+{% if mode == 'signup' %}<div style="margin-top:12px"><label class="mute" for="confirm">Repeat password</label><input id="confirm" name="confirm" type="password" required autocomplete="new-password"></div>{% endif %}
+<div style="margin-top:16px"><button>{{ 'Sign up' if mode == 'signup' else 'Log in' }}</button></div></form>
+<p class="mute" style="margin-top:14px">{% if mode == 'login' and allow_signup %}No account? <a href="/signup">Sign up</a>{% elif mode == 'signup' %}Have an account? <a href="/login">Log in</a>{% endif %}</p></div>
+{% endblock %}

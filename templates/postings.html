@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<div class="row"><h1>Best matches</h1>
+<form method="post" action="/postings/check"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="alt">Check the top 10 now</button></form></div>
+{% for s, pid, emp, title, loc, url, why in rows %}
+<div class="card row"><div class="score">{{ s }}</div>
+ <div style="flex:1"><b>{{ emp }}</b> — {{ title }}<div class="mute">{{ loc[:90] }}{{ '…' if loc|length > 90 }}</div>
+  <div style="margin-top:6px">{% for w in why.split('; ') if w != 'not verified yet' %}<span class="pill {{ 'warn' if 'verify' in w or 'not verified' in w else '' }}">{{ w }}</span>{% endfor %}</div>
+  {% set i = info.get(pid) %}
+  <div style="margin-top:6px">
+   {% if i and i.verified and i.by and i.by.startswith('claude') %}<span class="pill ok">checked by Claude</span>
+   {% elif i and i.verified %}<span class="pill">checked (keyword reader)</span>
+   {% else %}<span class="pill warn">not checked yet</span>{% endif %}
+   {% if i and i.type %}<span class="pill">{{ i.type }}</span>{% endif %}
+   {% if i and i.loc %}<span class="mute">{{ i.loc[:80] }}{{ '…' if i.loc|length > 80 }}</span>{% endif %}
+  </div>
+  {% if i and i.note %}<div class="mute">{{ i.note[:160] }}</div>{% endif %}
+  <a class="mute" href="{{ url }}" target="_blank" rel="noopener">Open posting ↗</a></div>
+ <form method="post" action="/postings/{{ pid }}/save"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="score" value="{{ s }}"><button>Draft this</button></form></div>
+{% else %}<div class="card">No matches. Run sync and check first.</div>{% endfor %}
+{% endblock %}

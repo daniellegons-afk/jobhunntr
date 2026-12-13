@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+<div class="row"><h1>Drafts</h1><form method="post" action="/drafts/refresh"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="alt">Refresh from saved answers</button></form></div>
+{% for d in items %}
+<div class="card"><div class="row"><div><b>{{ d.employer }}</b> — {{ d.title }}<div><a class="mute" href="{{ d.url }}" target="_blank" rel="noopener">Open application ↗</a></div></div>
+ <span class="pill {{ 'ok' if d.status == 'ready_for_review' else 'warn' }}">{{ d.status.replace('_',' ') }}</span></div>
+ {% if d.missing %}<div style="margin-top:8px">Still needed: {% for m in d.missing %}<span class="pill warn">{{ m }}</span>{% endfor %}
+   {% if 'why_this_company' in d.missing %}<span class="mute">(the rest are saved with <code>drafter.py set-answer</code>)</span>{% endif %}</div>{% endif %}
+ <pre>{{ d.cover_note }}</pre>
+ {% if d.status == 'drafting' %}
+ <form method="post" action="/applications/{{ d.application_id }}/fill"><input type="hidden" name="csrf" value="{{ csrf() }}">{% set why = d.answers.get('why_this_company', '') %}{% set sug = d.answers.get('suggestion', '') %}
+  <label class="mute">{% if sug and not why %}Suggested by Claude. Read it, fix anything that is not true, then Save.{% else %}Why this company (your own words){% endif %}</label>
+  <textarea name="value" rows="4" required>{{ why or sug }}</textarea>
+  <div style="margin-top:8px"><button class="alt">Save</button></div></form>
+ <form method="post" action="/applications/{{ d.application_id }}/suggest" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="alt">Suggest with Claude</button> <span class="mute">uses only what you saved in Settings; about 1 cent</span></form>
+ <form method="post" action="/applications/{{ d.application_id }}/ready" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf() }}"><button {{ 'disabled' if d.missing }}>Mark ready for review</button></form>
+ {% else %}<div class="mute">Submit it on the employer's site, then confirm on the Applications page.</div>{% endif %}
+</div>
+{% else %}<div class="card">No drafts yet. Pick a posting on the Postings page.</div>{% endfor %}
+{% endblock %}

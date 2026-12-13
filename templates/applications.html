@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}
+<h1>Applications</h1>
+<div class="card"><table><tr><th>Employer</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+{% for id, emp, title, status, sub, url, nresp in rows %}
+<tr><td>{{ emp }}</td><td><a href="{{ url }}" target="_blank" rel="noopener">{{ title }}</a></td>
+<td><span class="pill {{ 'ok' if status in ('submitted','responded','offer') else '' }}">{{ status.replace('_',' ') }}</span>
+ {% if sub %}<div class="mute">{{ sub.strftime('%b %d') }}</div>{% endif %}</td>
+<td>{% if status == 'ready_for_review' %}<form method="post" action="/applications/{{ id }}/submitted"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="go">I submitted this</button></form>
+{% elif sub %}<form method="post" action="/applications/{{ id }}/response" style="display:flex;gap:6px"><input type="hidden" name="csrf" value="{{ csrf() }}">
+ <select name="kind" style="width:130px"><option value="follow_up">Follow-up</option><option value="assessment">Assessment</option><option value="interview">Interview</option><option value="offer">Offer</option><option value="rejection">Rejection</option></select>
+ <input name="note" placeholder="note (optional)"><button class="alt">Log</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="mute">Nothing yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

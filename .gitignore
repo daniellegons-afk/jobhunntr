@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+listings.json
+.secret_key
+.env
+*.key
