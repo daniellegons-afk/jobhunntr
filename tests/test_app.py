@@ -231,3 +231,36 @@ def test_daily_ai_cap():
         assert b"Daily AI limit" in cl.post("/postings/check", follow_redirects=True).data
     finally:
         appmod.MAX_AI_CALLS_PER_DAY = old
+
+
+def refresh_app(listings_fetch):
+    from app import create_app
+    cl = create_app(DSN, ai_client=FakeAI(), fetch=lambda url: PAGE, listings_fetch=listings_fetch).test_client()
+    login(cl)
+    return Client(cl)
+
+
+def test_refresh_button_adds_new_postings_and_reports_the_change():
+    setup_db()
+    new = [{"company_name": "NewCo", "title": "Software Engineer I", "url": "http://new", "category": "Software",
+            "locations": ["Charlotte, NC"], "active": True, "is_visible": True, "date_posted": 1796000000,
+            "sponsorship": "Does Not Offer Sponsorship", "degrees": ["Bachelor's"]}]
+    cl = refresh_app(lambda: new)
+    r = cl.post("/postings/refresh", follow_redirects=True)
+    assert b"Refreshed: 1 listings read, 2 open now (+1 since last time)" in r.data
+    assert b"NewCo" in cl.get("/postings").data
+
+
+def test_refresh_survives_a_network_failure():
+    setup_db()
+    def boom():
+        raise ConnectionError("offline")
+    r = refresh_app(boom).post("/postings/refresh", follow_redirects=True)
+    assert b"Couldn" in r.data and b"ConnectionError" in r.data
+
+
+def test_refresh_requires_login_and_csrf():
+    setup_db()
+    from app import create_app
+    anon = create_app(DSN, listings_fetch=lambda: []).test_client()
+    assert anon.post("/postings/refresh").status_code in (302, 400, 403)

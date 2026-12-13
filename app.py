@@ -52,7 +52,7 @@ DUMMY_HASH = generate_password_hash("not-a-real-password")
 MAX_AI_CALLS_PER_DAY = 100      # total across all users on this server: a cost guard
 
 
-def create_app(dsn: str, allow_signup: bool | None = None, ai_client=None, fetch=None) -> Flask:
+def create_app(dsn: str, allow_signup: bool | None = None, ai_client=None, fetch=None, listings_fetch=None) -> Flask:
     app = Flask(__name__)
     app.secret_key = load_secret()
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
@@ -62,6 +62,7 @@ def create_app(dsn: str, allow_signup: bool | None = None, ai_client=None, fetch
     fails: dict[str, list[float]] = {}     # email -> recent failed-login times (in memory)
     spent = {"day": None, "calls": 0}      # AI calls today (in memory; resets when the server restarts)
     fetch = fetch or checker.fetch_text
+    listings_fetch = listings_fetch or collector.fetch_listings
 
     def get_client():
         if ai_client is not None:
@@ -153,6 +154,23 @@ def create_app(dsn: str, allow_signup: bool | None = None, ai_client=None, fetch
                 info = {r[0]: {"verified": r[1], "by": r[2], "note": r[3], "loc": r[4], "type": r[5],
                                "checked": r[6]} for r in cur.fetchall()}
         return render_template("postings.html", rows=rows, info=info)
+
+    @app.post("/postings/refresh")
+    def refresh_postings():
+        """Pull the latest public listings and update the database (no AI, no cost)."""
+        try:
+            listings = listings_fetch()
+        except Exception as e:                      # network down, GitHub unreachable, bad JSON
+            flash(f"Couldn't download the listings ({type(e).__name__}). Try again in a minute.")
+            return redirect(url_for("postings"))
+        with db() as conn:
+            before = conn.execute("SELECT count(*) FROM posting WHERE status='live'").fetchone()[0]
+            n = collector.sync(conn, listings, categories={"Software"})
+            after = conn.execute("SELECT count(*) FROM posting WHERE status='live'").fetchone()[0]
+        diff = after - before
+        flash(f"Refreshed: {n} listings read, {after} open now ({diff:+d} since last time). "
+              "New ones show \u201cnot checked yet\u201d; use Check the top 10.")
+        return redirect(url_for("postings"))
 
     @app.post("/postings/check")
     def check_now():

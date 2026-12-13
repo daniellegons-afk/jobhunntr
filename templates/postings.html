@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block body %}
 <div class="row"><h1>Best matches</h1>
+<form method="post" action="/postings/refresh"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="alt">Refresh postings</button></form>
 <form method="post" action="/postings/check"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="alt">Check the top 10 now</button></form></div>
 {% for s, pid, emp, title, loc, url, why in rows %}
 <div class="card row"><div class="score">{{ s }}</div>
